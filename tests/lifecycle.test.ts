@@ -27,7 +27,7 @@ function setup(values: AutopinValues = { enabled: true, projectRules: {} }, sett
   const ref = vi.fn(() => ({ setPinned }));
   const controller = new AbortController();
   const payload = {
-    workspace: { id: "new", projectId: "p", cwd: "/tmp", name: null, archivedAt: null as string | null, metadata: {} },
+    workspace: { id: "new", projectId: "p", cwd: "/tmp", name: null, archivedAt: null as string | null, metadata: {}, untrusted: false },
   };
   const context = { signal: controller.signal, paseo: { workspaces: { ref } } } as unknown as PluginHookContext;
   return { fire: () => handler(payload, context), cleanup, remove, payload, controller, ref, setPinned };
