@@ -1,4 +1,10 @@
 {
+  "author": {
+    "builtBy": "Stephen Zhou 开发",
+    "followX": "在 X 上关注",
+    "morePlugins": "更多 Paseo 插件",
+    "linkError": "无法打开链接。"
+  },
   "commands": {
     "toggleDefault": "Auto-Pin：切换默认设置",
     "openPanel": "Auto-Pin：打开面板",

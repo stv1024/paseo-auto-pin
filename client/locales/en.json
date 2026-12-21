@@ -1,4 +1,10 @@
 {
+  "author": {
+    "builtBy": "Built by Stephen Zhou",
+    "followX": "Follow on X",
+    "morePlugins": "More Paseo plugins",
+    "linkError": "Could not open the link."
+  },
   "commands": {
     "toggleDefault": "Auto-Pin: Toggle Default",
     "openPanel": "Auto-Pin: Open Panel",

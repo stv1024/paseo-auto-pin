@@ -1,3 +1,4 @@
+import { AuthorFooter } from "./author";
 import { useProject, useProjects, useSettings, useTranslation, type PluginScreenProps, type ProjectRef } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
@@ -136,6 +137,7 @@ export function AutoPinPanel({ theme, layout, host }: PluginScreenProps) {
         <Text style={[styles.small, muted]}>
           {t("panel.footer")}
         </Text>
+        <AuthorFooter colors={colors} />
       </View>
     </ScrollView>
   );

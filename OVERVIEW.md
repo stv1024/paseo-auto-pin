@@ -15,3 +15,5 @@ The panel, the sidebar switch, and the commands follow Paseo's app language. Sim
 Auto-Pin only acts when a workspace is created. Existing workspaces are unchanged, restoring an archived workspace does not pin it again, and the plugin never unpins anything. You can still pin and unpin workspaces yourself. To pause it completely, disable the plugin.
 
 The switch and project rules are Paseo plugin settings on the daemon, shared by every client connected to it. A change on one client shows on the others at once. The plugin pins through Paseo's own API and makes no network connections.
+
+Built by Stephen Zhou · [Follow on X](https://x.com/stv1024) · [More Paseo plugins](https://paseo.sh/plugins/stv1024)

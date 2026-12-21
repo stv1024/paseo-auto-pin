@@ -133,6 +133,8 @@ helps decide what to build next.
 
 [What's changed](CHANGELOG.md) · [Development](docs/development.md) · [Community post and demo guide](docs/community.md)
 
+Built by Stephen Zhou · [Follow on X](https://x.com/stv1024) · [More Paseo plugins](https://paseo.sh/plugins/stv1024)
+
 ## License
 
 [MIT](LICENSE)
