@@ -68,9 +68,11 @@ Rules apply to new workspaces belonging to that project, including worktrees.
   disable it in Paseo's plugin settings.
 
 In the Command Center, use **Auto-Pin: Toggle Default** for a quick change, or
-**Auto-Pin: Open Panel** to manage project rules. While a workspace is open, you
-can also set its project's rule directly with **Auto-Pin: Always Pin This Project**,
+**Auto-Pin: Open Panel** to manage project rules. If the open workspace belongs to
+a project, set its rule directly with **Auto-Pin: Always Pin This Project**,
 **Auto-Pin: Never Pin This Project**, or **Auto-Pin: This Project Follows Default**.
+Workspaces without a project follow the default switch. Project commands have
+no effect in these workspaces.
 
 The panel, the sidebar switch, and the commands follow Paseo's app language
 (**Settings → General → Language**). Simplified Chinese is translated; other

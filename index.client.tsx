@@ -1,5 +1,5 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { withRule, type ProjectRule } from "./shared/settings";
+import { isProjectId, withRule, type ProjectRule } from "./shared/settings";
 import { messages } from "./client/messages";
 import { AutoPinPanel } from "./client/panel";
 import { importLegacy, updateSettings } from "./client/settings";
@@ -50,7 +50,9 @@ export default function contribute(plugin: PluginClientContext) {
       keywords: ["pin", "autopin", "workspace", "auto", ...keywords],
       context: "workspace",
       onSelect({ rpc, workspace }) {
-        return updateSettings(rpc, (values) => withRule(values, workspace.projectId, rule));
+        const { projectId } = workspace;
+        if (!isProjectId(projectId)) return;
+        return updateSettings(rpc, (values) => withRule(values, projectId, rule));
       },
     });
   }

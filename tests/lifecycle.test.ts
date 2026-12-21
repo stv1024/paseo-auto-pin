@@ -55,6 +55,20 @@ describe("workspace.create.after hook", () => {
     expect(off.setPinned).not.toHaveBeenCalled();
   });
 
+  it("uses the default for each projectless workspace even with a stale null rule", async () => {
+    const values: AutopinValues = { enabled: true, projectRules: { null: "never", p: "always" } };
+    const s = setup(values);
+    // Older SDKs only type projectId as a string.
+    Object.assign(s.payload.workspace, { id: "first", projectId: null });
+    await s.fire();
+    expect(s.ref).toHaveBeenCalledExactlyOnceWith("first");
+    values.enabled = false;
+    values.projectRules.null = "always";
+    s.payload.workspace.id = "second";
+    await s.fire();
+    expect(s.setPinned).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it("ignores archived workspaces and canceled hooks", async () => {
     const s = setup();
     s.payload.workspace.archivedAt = new Date().toISOString();

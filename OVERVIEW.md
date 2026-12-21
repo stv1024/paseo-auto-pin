@@ -8,6 +8,8 @@ Auto-Pin pins each new workspace as soon as Paseo creates it, so it appears in t
 
 Rules apply to new workspaces in a project, worktrees included. Set them in the Auto-Pin panel, which lists your Paseo projects with search. From the Command Center you can also toggle the default, or set the rule for the current workspace's project without opening the panel.
 
+Workspaces without a project follow the global switch. Project commands have no effect in these workspaces.
+
 The panel, the sidebar switch, and the commands follow Paseo's app language. Simplified Chinese is translated; other languages show English.
 
 Auto-Pin only acts when a workspace is created. Existing workspaces are unchanged, restoring an archived workspace does not pin it again, and the plugin never unpins anything. You can still pin and unpin workspaces yourself. To pause it completely, disable the plugin.

@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readLegacy, removeLegacy } from "../server/legacy";
 import { importLegacy, updateSettings } from "../client/settings";
 import { autopinSettings, ruleFor, shouldPin, valuesSchema, withRule } from "../shared/settings";
+import contribute from "../index.client";
+import type { PluginClientContext } from "@getpaseo/plugin/client";
+
+vi.mock("../client/panel", () => ({ AutoPinPanel: vi.fn() }));
+vi.mock("../client/sidebar", () => ({ AutoPinSidebarItem: vi.fn(), SCREEN_ID: "autopin" }));
 
 describe("settings document", () => {
   it("parses an empty document into the defaults", () => {
@@ -23,6 +28,17 @@ describe("settings document", () => {
     expect(shouldPin(next, "a")).toBe(false);
     expect(shouldPin({ ...next, enabled: false }, "b")).toBe(true);
   });
+
+  it.each([null, undefined, "", "  ", "null", "undefined"])("never uses %j as a project key", (id) => {
+    const values = { enabled: true, projectRules: { a: "always", [String(id)]: "never" } } as const;
+    expect(ruleFor(values, id)).toBe("default");
+    expect(shouldPin(values, id)).toBe(true);
+    expect(shouldPin({ ...values, enabled: false, projectRules: { [String(id)]: "always" } }, id)).toBe(false);
+    expect(withRule(values, id, "always")).toBe(values);
+    expect(withRule(values, id, "default")).toBe(values);
+    expect(withRule(valuesSchema.parse({}), id, "never").projectRules).toEqual({});
+    expect(valuesSchema.parse(values).projectRules).toEqual({ a: "always" });
+  });
 });
 
 describe("0.6 settings file", () => {
@@ -33,7 +49,7 @@ describe("0.6 settings file", () => {
   it("reads the default and the valid project rules", async () => {
     const file = join(dir, "auto-pin.json");
     await writeFile(file, JSON.stringify({
-      enabled: false, revision: 12, projectRules: { a: "always", b: "never", c: "sometimes", "": "always" },
+      enabled: false, revision: 12, projectRules: { a: "always", b: "never", c: "sometimes", "": "always", null: "never" },
     }));
     expect(await readLegacy(file)).toEqual({ enabled: false, projectRules: { a: "always", b: "never" } });
   });
@@ -72,7 +88,42 @@ function host(initial: { revision: string; values: unknown }, legacy: unknown = 
   return { call: call as unknown as Call, mock: call, doc: () => doc };
 }
 
+function commandCenter(rpc: Call) {
+  type Context = { rpc: Call; workspace: { id: string; projectId: string | null } };
+  type Command = { id: string; onSelect: (ctx: Context) => void | Promise<void> };
+  const commands = new Map<string, Command>();
+  contribute({
+    rpc, addScreen: vi.fn(), addSidebarHeaderItem: vi.fn(),
+    addCommandCenterItem: (cmd: Command) => commands.set(cmd.id, cmd),
+  } as unknown as PluginClientContext);
+  return (command: string, id: string, projectId: string | null) =>
+    commands.get(command)!.onSelect({ rpc, workspace: { id, projectId } });
+}
+
 describe("client writes", () => {
+  it("skips project RPCs in projectless workspaces and still allows toggling the default", async () => {
+    const h = host({ revision: "r0", values: { enabled: true, projectRules: { null: "never", a: "always" } } });
+    const select = commandCenter(h.call);
+    h.mock.mockClear(); // Ignore the startup check for the 0.6 file.
+    for (const id of ["first", "second"]) {
+      for (const rule of ["always", "never", "default"]) await select(`project-${rule}`, id, null);
+    }
+    expect(h.mock).not.toHaveBeenCalled();
+    await select("toggle-autopin", "second", null);
+    expect(h.doc().values).toEqual({ enabled: false, projectRules: { a: "always" } });
+  });
+
+  it("applies each project command only to the current project", async () => {
+    const h = host({ revision: "r0", values: { enabled: false, projectRules: { a: "always" } } });
+    const select = commandCenter(h.call);
+    await select("project-always", "third", "b");
+    expect(h.doc().values).toEqual({ enabled: false, projectRules: { a: "always", b: "always" } });
+    await select("project-never", "third", "b");
+    expect(h.doc().values).toEqual({ enabled: false, projectRules: { a: "always", b: "never" } });
+    await select("project-default", "third", "b");
+    expect(h.doc().values).toEqual({ enabled: false, projectRules: { a: "always" } });
+  });
+
   it("updates the current document", async () => {
     const h = host({ revision: "r0", values: { enabled: true, projectRules: {} } });
     await updateSettings(h.call, (values) => ({ ...values, enabled: !values.enabled }));

@@ -123,6 +123,11 @@ choosing **Follow default** removes that project's entry. Paseo stores the
 document in `$PASEO_HOME/plugin-settings/auto-pin/autopin.json`, validates every
 write against the schema, and rejects a write whose revision is stale.
 
+Workspaces without a project follow `enabled`. Command Center only checks for an
+open workspace, so project commands check the ID before calling the settings RPC.
+The schema drops empty IDs and the keys `"null"` and `"undefined"` on read and
+write. The next successful save removes those entries from disk.
+
 The panel and the sidebar switch use `useSettings`. Paseo pushes each saved
 change to every connected client, so nothing polls. The Command Center items
 cannot use hooks, so `client/settings.ts` reads and writes through
@@ -206,6 +211,8 @@ loopback port. AI providers, relay, and speech are disabled. It verifies loading
 and client compilation, the 0.6 file before and after the import, the removal of
 the old file, rule precedence for real worktrees, invalid input, archive
 restoration, concurrent saves, and plugin reload.
+On Paseo 0.22 and later it also creates two workspaces without projects, checks
+both switch positions, and verifies that a stale `"null"` rule cannot persist.
 
 The daemon stops at the end. The printed temporary directory retains logs and
 test data for inspection. This does not touch your normal Paseo home.

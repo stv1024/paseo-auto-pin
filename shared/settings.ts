@@ -4,7 +4,17 @@ import { z } from "zod";
 export const projectRuleSchema = z.enum(["default", "always", "never"]);
 export type ProjectRule = z.infer<typeof projectRuleSchema>;
 
-const projectRulesSchema = z.record(z.string().min(1), z.enum(["always", "never"]));
+type ProjectId = string | null | undefined;
+
+// 0.7.0 could turn a missing projectId into a literal object key.
+export function isProjectId(id: ProjectId): id is string {
+  return typeof id === "string" && id.trim() !== "" && id !== "null" && id !== "undefined";
+}
+
+// Paseo parses both stored settings and incoming writes with this schema.
+const projectRulesSchema = z.record(z.string(), z.enum(["always", "never"])).transform((rules) =>
+  Object.fromEntries(Object.entries(rules).filter(([id]) => isProjectId(id))),
+);
 export type ProjectRules = z.infer<typeof projectRulesSchema>;
 
 export const valuesSchema = z.object({
@@ -36,16 +46,17 @@ export const autopinLegacy = defineRpc({
   output: z.object({ values: valuesSchema.nullable() }),
 });
 
-export function ruleFor(values: AutopinValues, projectId: string): ProjectRule {
-  return Object.hasOwn(values.projectRules, projectId) ? values.projectRules[projectId] : "default";
+export function ruleFor(values: AutopinValues, projectId: ProjectId): ProjectRule {
+  return isProjectId(projectId) && Object.hasOwn(values.projectRules, projectId) ? values.projectRules[projectId] : "default";
 }
 
-export function shouldPin(values: AutopinValues, projectId: string): boolean {
+export function shouldPin(values: AutopinValues, projectId: ProjectId): boolean {
   const rule = ruleFor(values, projectId);
   return rule === "always" || (rule === "default" && values.enabled);
 }
 
-export function withRule(values: AutopinValues, projectId: string, rule: ProjectRule): AutopinValues {
+export function withRule(values: AutopinValues, projectId: ProjectId, rule: ProjectRule): AutopinValues {
+  if (!isProjectId(projectId)) return values;
   const projectRules = { ...values.projectRules };
   if (rule === "default") delete projectRules[projectId];
   else projectRules[projectId] = rule;

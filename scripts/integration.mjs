@@ -19,8 +19,9 @@ if (runtimeIndex < 0 || !process.argv[runtimeIndex + 1]) {
 const requireRuntime = createRequire(join(resolve(process.argv[runtimeIndex + 1]), "package.json"));
 const paseoVersion = requireRuntime("@getpaseo/cli/package.json").version;
 const load = (name) => import(pathToFileURL(requireRuntime.resolve(name)).href);
-const [{ createPaseoDaemon, loadConfig }, { DaemonClient }, { default: pino }] = await Promise.all([
+const [{ createPaseoDaemon, loadConfig }, { DaemonClient }, { default: pino }, { CLIENT_CAPS }] = await Promise.all([
   load("@getpaseo/server"), load("@getpaseo/client/internal/daemon-client"), load("pino"),
+  load("@getpaseo/protocol/client-capabilities"),
 ]);
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceIndex = process.argv.indexOf("--source");
@@ -48,6 +49,7 @@ const persisted = {
 await writeFile(join(home, "config.json"), JSON.stringify(persisted));
 // Auto-Pin 0.6 saved its values here. The upgrade must keep them.
 const legacyFile = join(home, "plugin-data", "auto-pin.json");
+const settingsFile = join(home, "plugin-settings", "auto-pin", "autopin.json");
 await writeFile(legacyFile, '{"enabled":false,"revision":3}');
 const config = loadConfig(home, { env: {} });
 const disabledSpeech = { provider: "local", explicit: true, enabled: false };
@@ -106,6 +108,13 @@ async function createWorktree(projectId, name) {
   assert.ok(result.workspace, JSON.stringify(result));
   return result.workspace.id;
 }
+async function createProjectless(title) {
+  const result = await client.createWorkspace({ source: { kind: "managed_directory" }, title });
+  assert.ok(result.workspace, JSON.stringify(result));
+  const entry = await workspace(result.workspace.id);
+  assert.equal(entry.projectId, null);
+  return entry.id;
+}
 function setRule(projectId, rule) {
   return update((values) => {
     const projectRules = { ...values.projectRules };
@@ -136,7 +145,11 @@ try {
   persisted.daemon.listen = `127.0.0.1:${target.port}`;
   await writeFile(join(home, "config.json"), JSON.stringify(persisted));
   if (keepUi) console.log(`Test web app: http://${persisted.daemon.listen}`);
-  client = new DaemonClient({ url: `ws://${persisted.daemon.listen}/ws`, clientId: "auto-pin-integration", clientType: "cli", reconnect: { enabled: false } });
+  client = new DaemonClient({
+    url: `ws://${persisted.daemon.listen}/ws`, clientId: "auto-pin-integration", clientType: "cli",
+    reconnect: { enabled: false },
+    capabilities: CLIENT_CAPS.projectlessWorkspaces ? { [CLIENT_CAPS.projectlessWorkspaces]: true } : {},
+  });
   await client.connect();
 
   const existing = await createWorkspace("existing-before-install");
@@ -192,6 +205,26 @@ try {
   await assertPinned(await createWorktree(workProject, "follow-default-on"));
   console.log("PASS: project rules override the default for new worktrees; saved pins stay unchanged");
 
+  if (CLIENT_CAPS.projectlessWorkspaces) {
+    // Simulate a 0.7.0 document, then a write from an older client.
+    const clean = (await state()).values;
+    const dirty = { ...clean, projectRules: { ...clean.projectRules, null: "never" } };
+    await writeFile(settingsFile, JSON.stringify({ version: 1, values: dirty }));
+    assert.deepEqual((await state()).values, clean);
+    const first = await createProjectless("default-on");
+    await assertPinned(first);
+    await update(() => ({ enabled: false, projectRules: { ...clean.projectRules, null: "always" } }));
+    const second = await createProjectless("default-off");
+    assert.notEqual(first, second);
+    await assertUnpinned(second);
+    await assertPinned(first);
+    const stored = JSON.parse(await readFile(settingsFile, "utf8"));
+    assert.deepEqual(stored.values, { enabled: false, projectRules: { [experimentsProject]: "never" } });
+    assert.deepEqual(await toggle(), clean);
+    await assertUnpinned(second);
+    console.log(`PASS: projectless ${first} pinned, ${second} unpinned; only the valid project rule persisted`);
+  }
+
   const beforeInvalid = await state();
   const invalid = await rpc("settings.autopin.write", {
     revision: beforeInvalid.revision,
@@ -212,7 +245,7 @@ try {
   await assertPinned(await createWorkspace("after-plugin-reload"));
   await assertPinned(await createWorktree(workProject, "always-after-reload"));
   await assertUnpinned(await createWorktree(experimentsProject, "never-after-reload"));
-  const stored = JSON.parse(await readFile(join(home, "plugin-settings", "auto-pin", "autopin.json"), "utf8"));
+  const stored = JSON.parse(await readFile(settingsFile, "utf8"));
   assert.deepEqual(stored, { version: 1, values: beforeReload.values });
   console.log("PASS: concurrent saves serialize; reload preserves the default and project rules");
   console.log(`Paseo ${paseoVersion} integration passed.`);
