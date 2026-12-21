@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Workspaces without a project now follow your default pin setting. They cannot create a shared rule for unrelated workspaces.
+- Keep project-specific commands limited to workspaces with a project.
+- Find the author and other Paseo plugins below the project rules.
+
 ## 0.7.0 — 2026-11-18
 
 - Require Paseo **0.16.0** or later (`>=0.16.0`). Use Auto-Pin 0.6.0 on Paseo

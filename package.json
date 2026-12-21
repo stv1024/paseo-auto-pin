@@ -1,6 +1,6 @@
 {
   "name": "paseo-auto-pin",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Automatically pin new Paseo workspaces, with defaults and rules for individual projects.",
   "license": "MIT",
   "author": "stv1024",
